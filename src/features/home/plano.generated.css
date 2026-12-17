@@ -1,0 +1,17 @@
+/* GENERADO por scripts/build-plano.mjs. No editar a mano. */
+.plano-svg {
+  color: var(--color-plano-100);
+}
+.plano-svg .plano-bg {
+  fill: var(--color-plano);
+}
+.plano-svg .l{fill:none;stroke:var(--color-plano-100);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.plano-svg .t{stroke-width:1}
+.plano-svg .k{fill:color-mix(in srgb, var(--color-plano-100) 10%, transparent);stroke:var(--color-plano-100);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.plano-svg .f{fill:var(--color-plano);stroke:var(--color-plano-100);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.plano-svg .y{fill:var(--color-senal);stroke:var(--color-senal);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.plano-svg .h{fill:url(#hatch);stroke:var(--color-plano-100);stroke-width:1.2;stroke-linecap:round;stroke-linejoin:round}
+.plano-svg .m{fill:url(#mesh);stroke:var(--color-plano-100);stroke-width:1.6;stroke-linejoin:round}
+.plano-svg .d{stroke-width:.9;opacity:.55}
+.plano-svg .c{stroke-dasharray:7 3 1.5 3;stroke-width:.9;opacity:.5}
+.plano-svg .s{stroke-dasharray:2.5 3}

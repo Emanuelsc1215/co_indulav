@@ -1,0 +1,4 @@
+// GENERADO por scripts/build-plano.mjs. No editar a mano.
+// x e y en % del lienzo del plano (1200 × 700).
+export const PLANO_RATIO = 1200 / 700
+export const HOTSPOTS: { sku: string; n: number; x: number; y: number }[] = [{"sku":"IL-CTL-001","n":1,"x":14.42,"y":18.43},{"sku":"IL-PTA-001","n":2,"x":10.83,"y":31.86},{"sku":"IL-PTA-002","n":3,"x":7.17,"y":29.71},{"sku":"IL-PTA-003","n":4,"x":7.17,"y":73.14},{"sku":"IL-CTL-004","n":5,"x":30,"y":21.71},{"sku":"IL-CTL-003","n":6,"x":37.42,"y":25.43},{"sku":"IL-CTL-002","n":7,"x":25.17,"y":76.86},{"sku":"IL-MOT-002","n":8,"x":42.75,"y":51.43},{"sku":"IL-MOT-001","n":9,"x":52,"y":61.43},{"sku":"IL-MOT-003","n":10,"x":40,"y":81.71},{"sku":"IL-AGU-001","n":11,"x":20,"y":83.29},{"sku":"IL-SEC-004","n":12,"x":69.67,"y":24.86},{"sku":"IL-SEC-002","n":13,"x":93.75,"y":35.71},{"sku":"IL-SEC-001","n":14,"x":84.17,"y":76.29},{"sku":"IL-SEC-003","n":15,"x":91.5,"y":73.14}]
