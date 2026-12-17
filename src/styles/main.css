@@ -1,0 +1,286 @@
+@import 'tailwindcss';
+@import '@fontsource/spectral/300.css';
+@import '@fontsource/spectral/400.css';
+@import '@fontsource/spectral/500.css';
+@import '@fontsource/spectral/400-italic.css';
+@import '@fontsource-variable/schibsted-grotesk/wght.css';
+@import '@fontsource-variable/geist-mono/wght.css';
+
+/*
+ * InduLav · sistema de diseño
+ *
+ * Escena física: un técnico de mantenimiento en el cuarto de máquinas de una
+ * lavandería (acero inoxidable, luz fría, baldosa) pide una pieza desde el
+ * celular, de pie junto a la máquina. De ahí sale todo:
+ *   · acero claro     → superficies de trabajo (catálogo, panel de gestión)
+ *   · verde de plano  → los grandes campos de color: la portada es un plano
+ *                       técnico (cianotipo verde azulado, no azul)
+ *   · amarillo señal  → único acento: la acción y la pieza señalada
+ */
+@theme {
+  --font-sans: 'Schibsted Grotesk Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-display: 'Spectral', Georgia, 'Times New Roman', serif;
+  --font-mono: 'Geist Mono Variable', ui-monospace, monospace;
+
+  /* Acero (neutros con matiz verde azulado, nunca gris puro) */
+  --color-acero-50: #f3f5f4;
+  --color-acero-100: #e7ebea;
+  --color-acero-200: #d6dcdb;
+  --color-acero-300: #bcc5c4;
+  --color-acero-500: #6c7a79;
+  --color-acero-700: #3d4948;
+
+  --color-tinta: #0c1718;
+  --color-tinta-suave: #4a5755;
+
+  /* Plano: el campo de color de la marca */
+  --color-plano: #0b3b3a;
+  --color-plano-600: #0f4d4b;
+  --color-plano-400: #2d6e69;
+  --color-plano-100: #d6efe8;
+
+  /* Señal: acción y pieza señalada */
+  --color-senal: #ffc400;
+  --color-senal-600: #e6b000;
+  --color-senal-100: #fff1bf;
+
+  /* Estados de stock (siempre acompañados de texto, nunca solo color) */
+  --color-ok: #17744a;
+  --color-ok-100: #dcf1e6;
+  --color-aviso: #9a5900;
+  --color-aviso-100: #fbe8c8;
+  --color-peligro: #b3261e;
+  --color-peligro-100: #f8dcd9;
+
+  --radius-sm: 2px;
+  --radius-md: 4px;
+  --radius-lg: 6px;
+
+  --shadow-lift: 0 1px 0 rgb(12 23 24 / 0.04), 0 14px 30px -18px rgb(12 23 24 / 0.35);
+  --shadow-pop: 0 2px 4px rgb(12 23 24 / 0.08), 0 24px 48px -16px rgb(12 23 24 / 0.4);
+
+  /* Movimiento (Emil Kowalski): ease-out fuerte, nunca ease-in */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+@layer base {
+  html {
+    background: var(--color-acero-100);
+    color: var(--color-tinta);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+    scroll-behavior: smooth;
+  }
+
+  body {
+    min-width: 320px;
+  }
+
+  ::selection {
+    background: var(--color-senal);
+    color: var(--color-tinta);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-tinta);
+    outline-offset: 3px;
+    border-radius: 2px;
+  }
+  .on-plano :focus-visible {
+    outline-color: var(--color-senal);
+  }
+
+  input,
+  select,
+  textarea,
+  button {
+    font: inherit;
+    color: inherit;
+  }
+
+  input::placeholder {
+    color: var(--color-acero-500);
+  }
+
+  /* Barras de desplazamiento con la paleta, no las del navegador */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-acero-300) transparent;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-delay: 0ms !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+/* --- Tipografía ----------------------------------------------------------- */
+
+/* Titulares: Spectral, serif de contraste en peso ligero (catálogo técnico, no cartel) */
+@utility display {
+  font-family: var(--font-display);
+  font-weight: 400;
+  letter-spacing: -0.022em;
+  line-height: 1.02;
+  text-wrap: balance;
+}
+
+/* Títulos de tarjetas y secciones pequeñas */
+@utility display-sm {
+  font-family: var(--font-display);
+  font-weight: 500;
+  letter-spacing: -0.008em;
+  line-height: 1.14;
+  text-wrap: balance;
+}
+
+/* Datos: referencias, precios, cantidades. Martian Mono solo aquí. */
+@utility data {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: 'zero';
+  letter-spacing: -0.01em;
+}
+
+@utility tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/* --- Controles ------------------------------------------------------------ */
+
+/* Botón primario: amarillo señal. Se hunde al pulsar (scale 0.97). */
+@utility btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  height: 2.75rem;
+  padding-inline: 1.25rem;
+  border-radius: var(--radius-sm);
+  font-weight: 600;
+  letter-spacing: 0;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    transform 160ms var(--ease-out),
+    background-color 160ms var(--ease-out),
+    border-color 160ms var(--ease-out),
+    color 160ms var(--ease-out);
+  &:active:not(:disabled) {
+    transform: scale(0.97);
+  }
+  &:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+}
+@utility btn-primary {
+  background: var(--color-senal);
+  color: var(--color-tinta);
+  &:hover:not(:disabled) {
+    background: var(--color-senal-600);
+  }
+}
+@utility btn-dark {
+  background: var(--color-tinta);
+  color: var(--color-acero-50);
+  &:hover:not(:disabled) {
+    background: var(--color-plano);
+  }
+}
+@utility btn-line {
+  border: 1.5px solid currentColor;
+  &:hover:not(:disabled) {
+    background: color-mix(in oklab, currentColor 9%, transparent);
+  }
+}
+
+/* --- Plano de portada: resaltado de la pieza activa ----------------------- */
+.plano-svg .part {
+  transition: opacity 200ms var(--ease-out);
+}
+.plano-svg .part .k,
+.plano-svg .part .f,
+.plano-svg .part .m {
+  transition:
+    fill 200ms var(--ease-out),
+    stroke 200ms var(--ease-out);
+}
+.plano-svg.has-active .part:not(.is-active) {
+  opacity: 0.38;
+}
+.plano-svg .part.is-active .k,
+.plano-svg .part.is-active .f,
+.plano-svg .part.is-active .m {
+  fill: var(--color-senal);
+  stroke: var(--color-senal);
+}
+.plano-svg .part.is-active .l {
+  stroke: var(--color-senal);
+}
+
+/* Entrada de la portada: el plano se dibuja una sola vez */
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes pop {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.5);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+}
+@keyframes ping {
+  0% {
+    transform: scale(1);
+    opacity: 0.6;
+  }
+  80%,
+  100% {
+    transform: scale(2.4);
+    opacity: 0;
+  }
+}
+@keyframes blink {
+  0%,
+  80%,
+  100% {
+    opacity: 0.25;
+  }
+  40% {
+    opacity: 1;
+  }
+}
+
+/* Cambio de vista de la pieza (foto ↔ plano): fundido corto */
+@keyframes swap-in {
+  from {
+    opacity: 0;
+  }
+}
+.swap {
+  animation: swap-in 180ms var(--ease-out);
+}
