@@ -1,0 +1,16 @@
+node_modules
+dist
+.vercel
+.claude
+package-lock.json
+server/db/database.types.ts
+
+*.generated.ts
+*.generated.css
+src/features/home/plano.svg
+public/brand
+public/parts
+
+.taste-skill
+shots
+design-options

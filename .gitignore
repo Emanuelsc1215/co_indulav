@@ -1,0 +1,23 @@
+node_modules
+dist
+.vercel
+*.tsbuildinfo
+coverage
+
+# Variables de entorno: nunca se suben
+.env
+.env.*
+!.env.example
+
+# Skills de diseño locales del agente (no forman parte de la app)
+.claude/
+
+.DS_Store
+*.log
+
+# Temporales de las herramientas de diseño
+.taste-skill/
+shots/
+.scratch/
+
+design-options/
