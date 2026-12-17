@@ -1,0 +1,9 @@
+# Configuración mínima para la CLI de Supabase (supabase db push / db reset).
+project_id = "indulav"
+
+[db]
+major_version = 15
+
+[db.seed]
+enabled = true
+sql_paths = ["./seed.sql"]
