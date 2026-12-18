@@ -35,7 +35,7 @@ const sort = defineModel<string>('sort', { required: true })
         />
       </label>
 
-      <div class="flex items-center gap-3">
+      <div class="flex flex-wrap items-center gap-3">
         <button
           type="button"
           role="switch"
@@ -57,11 +57,11 @@ const sort = defineModel<string>('sort', { required: true })
           Solo con stock
         </button>
 
-        <label class="relative">
+        <label class="relative min-w-0 max-sm:flex-1">
           <span class="sr-only">Ordenar por</span>
           <select
             v-model="sort"
-            class="h-12 cursor-pointer appearance-none rounded-md border border-acero-300 bg-acero-50 pr-10 pl-4 text-sm font-medium transition-colors duration-150 hover:border-acero-500 focus:border-tinta focus:outline-none"
+            class="h-12 w-full cursor-pointer appearance-none rounded-md border border-acero-300 bg-acero-50 pr-10 pl-4 text-sm font-medium transition-colors duration-150 hover:border-acero-500 focus:border-tinta focus:outline-none"
           >
             <option value="ref">Por referencia</option>
             <option value="precio-asc">Precio: menor a mayor</option>

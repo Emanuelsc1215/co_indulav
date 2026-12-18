@@ -41,11 +41,11 @@ const number = computed(() => {
     </div>
 
     <article
-      class="mx-auto max-w-3xl rounded-lg border border-acero-300 bg-white p-8 shadow-lift md:p-12 print:max-w-none print:rounded-none print:border-0 print:p-0 print:shadow-none"
+      class="mx-auto max-w-3xl rounded-lg border border-acero-300 bg-white p-5 shadow-lift sm:p-8 md:p-12 print:max-w-none print:rounded-none print:border-0 print:p-0 print:shadow-none"
     >
       <header class="flex flex-wrap items-start justify-between gap-6 border-b-2 border-tinta pb-6">
         <BrandWordmark :height="38" />
-        <div class="text-right">
+        <div class="sm:text-right">
           <p class="display-sm text-2xl">Cotización</p>
           <p class="data mt-1 text-sm text-tinta-suave">{{ number }}</p>
           <p class="mt-1 text-sm text-tinta-suave">{{ date }}</p>
@@ -63,7 +63,22 @@ const number = computed(() => {
       </div>
 
       <template v-else>
-        <table class="mt-8 w-full text-left text-sm">
+        <!-- Móvil: un bloque por ítem (la tabla no cabe en 360 px) -->
+        <ul class="mt-6 divide-y divide-acero-200 border-b border-acero-200 sm:hidden print:hidden">
+          <li v-for="l in quote.lines" :key="l.product.sku" class="py-3">
+            <p class="data text-xs text-tinta-suave">{{ l.product.sku }}</p>
+            <p class="mt-0.5 text-sm leading-snug font-medium">{{ l.product.name }}</p>
+            <p class="text-xs text-tinta-suave">{{ l.product.brand }}</p>
+            <p class="data mt-2 flex items-baseline justify-between gap-3 text-sm">
+              <span class="text-tinta-suave">
+                {{ l.qty }} × {{ formatPrice(l.product.price) }}
+              </span>
+              <span class="font-semibold">{{ formatPrice(l.subtotal) }}</span>
+            </p>
+          </li>
+        </ul>
+
+        <table class="mt-8 hidden w-full text-left text-sm sm:table print:table">
           <thead>
             <tr class="border-b border-acero-300 text-xs tracking-wide text-tinta-suave uppercase">
               <th class="py-2 pr-3 font-medium">Referencia</th>
@@ -87,7 +102,7 @@ const number = computed(() => {
           </tbody>
         </table>
 
-        <dl class="mt-6 ml-auto max-w-xs space-y-2 text-sm">
+        <dl class="mt-6 ml-auto max-w-xs space-y-2 text-sm sm:max-w-sm">
           <div class="flex justify-between">
             <dt class="text-tinta-suave">Subtotal</dt>
             <dd class="data">{{ formatPrice(quote.subtotal) }}</dd>
@@ -98,7 +113,7 @@ const number = computed(() => {
           </div>
           <div class="flex items-baseline justify-between border-t-2 border-tinta pt-3">
             <dt class="font-semibold">Total (COP)</dt>
-            <dd class="data text-2xl font-semibold">{{ formatPrice(quote.total) }}</dd>
+            <dd class="data text-xl font-semibold sm:text-2xl">{{ formatPrice(quote.total) }}</dd>
           </div>
         </dl>
 

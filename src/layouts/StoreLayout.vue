@@ -52,7 +52,9 @@ const links = [
           : 'border-b border-acero-300 bg-acero-100 text-tinta'
       "
     >
-      <div class="mx-auto flex h-20 max-w-7xl items-center justify-between gap-4 px-5 md:px-8">
+      <div
+        class="mx-auto flex h-20 max-w-7xl items-center justify-between gap-2 px-4 sm:gap-4 sm:px-5 md:px-8"
+      >
         <RouterLink to="/" aria-label="InduLav, ir al inicio" class="shrink-0">
           <BrandWordmark :height="34" />
         </RouterLink>
@@ -62,14 +64,14 @@ const links = [
             v-for="link in links"
             :key="link.label"
             :to="link.to"
-            class="rounded-sm px-3 py-2 text-[0.95rem] font-medium opacity-80 transition-opacity duration-150 hover:opacity-100"
-            :class="{ 'max-sm:hidden': link.hideOnMobile }"
+            class="rounded-sm px-2 py-2 text-[0.95rem] font-medium opacity-80 sm:px-3 transition-opacity duration-150 hover:opacity-100"
+            :class="[link.hideOnMobile ? 'max-sm:hidden' : 'max-[380px]:hidden']"
           >
             {{ link.label }}
           </RouterLink>
           <button
             type="button"
-            class="relative ml-1 grid size-10 cursor-pointer place-items-center rounded-sm opacity-90 transition-[opacity,transform] duration-150 hover:opacity-100 active:scale-90"
+            class="relative grid size-10 cursor-pointer place-items-center rounded-sm opacity-90 transition-[opacity,transform] duration-150 hover:opacity-100 active:scale-90"
             :aria-label="`Abrir la cotización, ${quote.count} ${quote.count === 1 ? 'pieza' : 'piezas'}`"
             @click="quote.open = true"
           >
@@ -95,7 +97,10 @@ const links = [
               >
             </Transition>
           </button>
-          <RouterLink :to="{ name: 'admin-inventory' }" class="btn btn-line ml-1 h-10 px-4 text-sm">
+          <RouterLink
+            :to="{ name: 'admin-inventory' }"
+            class="btn btn-line h-10 px-3 text-sm sm:ml-1 sm:px-4"
+          >
             <span class="max-sm:hidden">Panel de gestión</span
             ><span class="sm:hidden">Gestión</span>
           </RouterLink>
