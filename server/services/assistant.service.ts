@@ -1,11 +1,11 @@
-import type { ChatMessage, ChatResponse, Product } from '../../shared/domain.js'
+import type { ChatContext, ChatMessage, ChatResponse, Product } from '../../shared/domain.js'
 import { AppError } from '../lib/errors.js'
 import type { Content, FunctionDeclaration, LanguageModel, ToolCall } from '../lib/gemini.js'
 import type { AssistantLogRepository } from '../repositories/assistant-log.repository.js'
 import type { CatalogService } from './catalog.service.js'
 
 export interface AssistantService {
-  chat(messages: ChatMessage[]): Promise<ChatResponse>
+  chat(messages: ChatMessage[], context?: ChatContext): Promise<ChatResponse>
 }
 
 /** Vueltas máximas modelo → herramienta → modelo. Evita bucles y controla el coste. */
@@ -115,9 +115,23 @@ export function createAssistantService(deps: {
     }
   }
 
+  /** Añade al prompt la ficha que el usuario tiene abierta, si existe. */
+  async function withPageContext(context: ChatContext | undefined): Promise<string> {
+    if (!context) return SYSTEM_INSTRUCTION
+    try {
+      const p = await deps.catalog.getProductBySku(context.sku)
+      return `${SYSTEM_INSTRUCTION}
+
+Contexto de la pantalla: el usuario está viendo la ficha de ${p.name} (${p.sku}), ${p.brand}, compatible con ${p.compatibility.join('; ') || 'sin datos'}. Si dice "esta pieza", "esta referencia" o "esto", se refiere a ella. Aun así consulta las herramientas para precio y existencias actuales.`
+    } catch {
+      return SYSTEM_INSTRUCTION
+    }
+  }
+
   return {
-    async chat(messages) {
+    async chat(messages, context) {
       const startedAt = now()
+      const systemInstruction = await withPageContext(context)
       const contents: Content[] = messages.map((message) => ({
         role: message.role === 'assistant' ? 'model' : 'user',
         parts: [{ text: message.content }],
@@ -129,7 +143,7 @@ export function createAssistantService(deps: {
 
       for (let round = 0; round <= MAX_TOOL_ROUNDS; round++) {
         const result = await deps.model.generate({
-          systemInstruction: SYSTEM_INSTRUCTION,
+          systemInstruction,
           contents,
           tools: round < MAX_TOOL_ROUNDS ? ASSISTANT_TOOLS : [],
         })

@@ -2,8 +2,13 @@
 // reflejos de entorno para los metales y sombra de contacto difusa.
 import * as THREE from 'three'
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
+import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js'
+import { GTAOPass } from 'three/examples/jsm/postprocessing/GTAOPass.js'
+import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js'
+import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js'
 
 import { PARTS } from './parts3d.js'
+import { PARTS_EXTRA } from './parts3d-extra.js'
 
 const W = 800
 const H = 600
@@ -29,10 +34,55 @@ const pmrem = new THREE.PMREMGenerator(renderer)
 scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.03).texture
 scene.environmentIntensity = 1.1
 
-const build = PARTS[sku]
+const build = { ...PARTS, ...PARTS_EXTRA }[sku]
 if (!build) throw new Error(`Sin modelo para ${sku}`)
 const part = build()
 scene.add(part)
+
+// Micro-superficie: variación de rugosidad (huellas, manchas, grano) para que los materiales
+// no se vean "de plástico perfecto". Se aplica a los materiales físicos que no llevan textura.
+function roughnessNoise() {
+  const c = document.createElement('canvas')
+  c.width = c.height = 512
+  const x = c.getContext('2d')
+  x.fillStyle = 'rgb(226,226,226)'
+  x.fillRect(0, 0, 512, 512)
+  let seed = 7
+  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647
+  for (let i = 0; i < 70; i++) {
+    const px = rnd() * 512
+    const py = rnd() * 512
+    const r = 20 + rnd() * 90
+    const g = x.createRadialGradient(px, py, 0, px, py, r)
+    const v = rnd() > 0.5 ? 255 : 170
+    g.addColorStop(0, `rgba(${v},${v},${v},0.22)`)
+    g.addColorStop(1, `rgba(${v},${v},${v},0)`)
+    x.fillStyle = g
+    x.fillRect(px - r, py - r, r * 2, r * 2)
+  }
+  const img = x.getImageData(0, 0, 512, 512)
+  for (let i = 0; i < img.data.length; i += 4) {
+    const n = (rnd() - 0.5) * 26
+    img.data[i] += n
+    img.data[i + 1] += n
+    img.data[i + 2] += n
+  }
+  x.putImageData(img, 0, 0)
+  const t = new THREE.CanvasTexture(c)
+  t.wrapS = t.wrapT = THREE.RepeatWrapping
+  t.repeat.set(2, 2)
+  return t
+}
+const grain = roughnessNoise()
+part.traverse((o) => {
+  if (!o.isMesh) return
+  for (const mt of Array.isArray(o.material) ? o.material : [o.material]) {
+    if (mt.isMeshPhysicalMaterial && !mt.map && !mt.roughnessMap) {
+      mt.roughnessMap = grain
+      mt.needsUpdate = true
+    }
+  }
+})
 
 // Apoya la pieza en el suelo y centra en X/Z
 const box0 = new THREE.Box3().setFromObject(part)
@@ -56,6 +106,7 @@ const floor = new THREE.Mesh(
   new THREE.ShadowMaterial({ opacity: 0.2 }),
 )
 floor.rotation.x = -Math.PI / 2
+floor.position.y = 0.004
 floor.receiveShadow = true
 scene.add(floor)
 
@@ -167,8 +218,48 @@ for (let round = 0; round < 4; round++) {
 place(dist)
 window.__info = { dist, ...extent() }
 
-renderer.render(scene, camera)
+// Post-proceso: oclusión ambiental (GTAO) para el contacto entre piezas y con el suelo.
+// ?ao=0 lo desactiva (para comparar).
+const useAO = new URLSearchParams(location.search).get('ao') !== '0'
+let draw = () => renderer.render(scene, camera)
+if (useAO) {
+  const pr = renderer.getPixelRatio()
+  const target = new THREE.WebGLRenderTarget(W * pr, H * pr, {
+    samples: 4,
+    type: THREE.HalfFloatType,
+  })
+  const composer = new EffectComposer(renderer, target)
+  composer.setPixelRatio(pr)
+  composer.setSize(W, H)
+  composer.addPass(new RenderPass(scene, camera))
+  const gtao = new GTAOPass(scene, camera, W, H)
+  gtao.output = GTAOPass.OUTPUT.Default
+  gtao.blendIntensity = 1
+  gtao.updateGtaoMaterial({
+    radius: reach * 0.12,
+    distanceExponent: 1.4,
+    thickness: 1.2,
+    scale: 1.15,
+    samples: 16,
+    distanceFallOff: 1,
+    screenSpaceRadius: false,
+  })
+  gtao.updatePdMaterial({
+    lumaPhi: 10,
+    depthPhi: 2,
+    normalPhi: 3,
+    radius: 5,
+    radiusExponent: 1,
+    rings: 2,
+    samples: 16,
+  })
+  composer.addPass(gtao)
+  composer.addPass(new OutputPass())
+  draw = () => composer.render()
+}
+
+draw()
 requestAnimationFrame(() => {
-  renderer.render(scene, camera)
+  draw()
   window.__ready = true
 })

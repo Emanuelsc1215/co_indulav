@@ -114,8 +114,13 @@ export const chatRequestSchema = z.object({
     .refine((messages) => messages.at(-1)?.role === 'user', {
       message: 'El último mensaje debe ser del usuario',
     }),
+  // Ficha que el usuario está viendo (opcional): permite entender "esta pieza"
+  context: z
+    .object({ sku: z.string().regex(/^IL-[A-Z]{3}-\d{3}$/, 'Referencia no válida') })
+    .optional(),
 })
 export type ChatRequest = z.infer<typeof chatRequestSchema>
+export type ChatContext = NonNullable<ChatRequest['context']>
 
 export interface ChatResponse {
   reply: string

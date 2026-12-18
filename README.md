@@ -7,7 +7,15 @@ de inventario y un asistente con la API de Gemini que responde con datos reales 
 
 **Stack:** Vue 3 · TypeScript · Tailwind CSS 4 · Supabase · Gemini · Vercel
 
+**App en vivo:** <https://co-indulav.vercel.app> · **Repositorio:** <https://github.com/Emanuelsc1215/co_indulav>
+
+![Portada de InduLav](docs/screens/01-portada.jpg)
+
+📘 **Documentación técnica y funcional:** [docs/DOCUMENTACION.md](docs/DOCUMENTACION.md) · [descargar en PDF](docs/InduLav-Documentacion-Tecnica.pdf) (arquitectura, modelo de datos, API, asistente, seguridad, guía de uso y despliegue).
+
 ## Funcionalidades
+
+### Lo que pedía la prueba
 
 | Requisito                          | Implementación                                                                                                                   |
 | ---------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
@@ -17,6 +25,22 @@ de inventario y un asistente con la API de Gemini que responde con datos reales 
 | Registro de cambios                | `/admin/movimientos`: historial de auditoría inmutable                                                                           |
 | Chatbot con Gemini                 | Asistente con _function calling_: consulta el catálogo en Supabase en lugar de inventar precios                                  |
 
+### Lo que se añadió por encima
+
+| Mejora                     | Detalle                                                                                                                                                                                                                        |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Cotización simulada        | "Agregar a cotización" desde tarjetas, ficha y chat. Cantidades limitadas por el stock real, subtotal + IVA 19 %, envío por WhatsApp y documento imprimible `/cotizacion` (PDF desde el navegador). Se guarda en el navegador. |
+| Asistente con contexto     | Sabe qué ficha estás viendo ("¿esta pieza sirve para 24 kg?"), responde con tarjetas de producto (foto, precio, stock y botón para cotizar) y escribe la respuesta progresivamente.                                            |
+| 24 repuestos con render 3D | Cada pieza tiene su render de estudio (materiales físicos, sombras suaves y oclusión ambiental GTAO).                                                                                                                          |
+| Existencias en vivo        | El catálogo se refresca al volver a la pestaña y cada 45 s; la portada muestra referencias, unidades y piezas por reponer.                                                                                                     |
+| Calidad                    | 53 pruebas automáticas (servicios, esquemas, cotización), CI con typecheck + lint + formato + build, 404 con marca y accesibilidad (foco, `aria-live`, `prefers-reduced-motion`).                                              |
+
+| Catálogo                                      | Ficha de producto                             |
+| --------------------------------------------- | --------------------------------------------- |
+| ![Catálogo](docs/screens/02-catalogo.jpg)     | ![Ficha](docs/screens/03-ficha.jpg)           |
+| **Cotización**                                | **Panel de inventario**                       |
+| ![Cotización](docs/screens/04-cotizacion.jpg) | ![Inventario](docs/screens/06-inventario.jpg) |
+
 ## Identidad y diseño
 
 InduLav se diseñó como una marca completa, no solo como una pantalla:
@@ -24,7 +48,7 @@ InduLav se diseñó como una marca completa, no solo como una pantalla:
 - **Logos** (`public/brand`, 14 variantes SVG con el texto convertido a curvas): horizontal, vertical,
   símbolo, monograma, icono de app, placa de servicio y sello. Se generan con
   `node scripts/build-brand.mjs`. Guía visual en `/marca`.
-- **Imágenes de producto** (`public/parts/*.webp`): renders de estudio de las 15 piezas, modelados en
+- **Imágenes de producto** (`public/parts/*.webp`): renders de estudio de las 24 piezas, modelados en
   three.js (`scripts/render`) y fotografiados con Chrome sin cabeza (`node scripts/build-renders.mjs`).
   Cada ficha incluye además el **plano técnico** SVG (`public/parts/plano`,
   `scripts/build-illustrations.mjs`). El **plano de portada** interactivo sale de
@@ -57,7 +81,7 @@ src/
   stores/            Estado compartido (Pinia)
 supabase/
   migrations/        Esquema versionado (tablas, RLS, función adjust_stock)
-  seed.sql           15 repuestos de ejemplo
+  seed.sql           24 repuestos de ejemplo
 ```
 
 ### Decisiones

@@ -8,6 +8,7 @@ import { useCatalogStore } from '@/stores/catalog.store'
 
 import AssistantBand from './components/AssistantBand.vue'
 import HeroPlano from './components/HeroPlano.vue'
+import LiveStats from './components/LiveStats.vue'
 import SystemsIndex from './components/SystemsIndex.vue'
 
 const assistant = useAssistantStore()
@@ -51,6 +52,7 @@ onMounted(() => void catalog.loadAll().catch(() => undefined))
     </div>
   </section>
 
+  <LiveStats />
   <SystemsIndex />
   <CatalogSection />
   <AssistantBand />

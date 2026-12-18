@@ -43,6 +43,22 @@ export const useCatalogStore = defineStore('catalog', () => {
     return allRequest
   }
 
+  /**
+   * Vuelve a leer el stock sin parpadeos (al volver a la pestaña): actualiza en sitio
+   * lo que ya se está mostrando. Si falla, se conserva lo que hay.
+   */
+  async function refresh() {
+    if (all.value.length === 0) return
+    try {
+      const fresh = await catalogApi.listProducts({})
+      all.value = fresh
+      const bySkuFresh = new Map(fresh.map((p) => [p.sku, p]))
+      products.value = products.value.map((p) => bySkuFresh.get(p.sku) ?? p)
+    } catch {
+      // Sin conexión: se mantiene el último estado conocido
+    }
+  }
+
   async function fetchProducts(filters: Partial<ProductFilters> = {}) {
     // Cancela la búsqueda anterior: evita que una respuesta lenta pise a la nueva
     controller?.abort()
@@ -93,6 +109,7 @@ export const useCatalogStore = defineStore('catalog', () => {
     bySku,
     countByCategory,
     loadAll,
+    refresh,
     fetchProducts,
     fetchCategories,
     applyMovement,

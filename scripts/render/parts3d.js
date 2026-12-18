@@ -1034,3 +1034,21 @@ export const PARTS = {
   'IL-SEC-004': lintScreen,
   'IL-AGU-001': drainValve,
 }
+
+/** Utilidades compartidas con los modelos adicionales (parts3d-extra.js). */
+export const helpers = {
+  P,
+  crease,
+  mesh,
+  rbox,
+  cyl,
+  at,
+  lathe,
+  thickLathe,
+  tube,
+  plate,
+  canvasTex,
+  hex,
+  group,
+  bolt,
+}

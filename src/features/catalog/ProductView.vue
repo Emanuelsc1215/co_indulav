@@ -5,9 +5,10 @@ import { RouterLink, useRoute } from 'vue-router'
 
 import { ApiError } from '@/lib/api-client'
 import { formatPrice } from '@/lib/format'
-import { partDrawing, partImage } from '@/lib/part-image'
+import { hasDrawing, partDrawing, partImage } from '@/lib/part-image'
 import { useAssistantStore } from '@/stores/assistant.store'
 import { useCatalogStore } from '@/stores/catalog.store'
+import { useQuoteStore } from '@/stores/quote.store'
 
 import { catalogApi } from './catalog.api'
 import ProductCard from './components/ProductCard.vue'
@@ -16,11 +17,14 @@ import StockBadge from './components/StockBadge.vue'
 const route = useRoute()
 const catalog = useCatalogStore()
 const assistant = useAssistantStore()
+const quote = useQuoteStore()
+const inQuote = computed(() => (product.value ? quote.qtyOf(product.value.sku) : 0))
 
 const sku = computed(() => String(route.params.sku ?? '').toUpperCase())
 const product = ref<Product | null>(null)
 const state = ref<'loading' | 'ready' | 'missing' | 'error'>('loading')
 const view = ref<'foto' | 'plano'>('foto')
+watch(sku, () => (view.value = 'foto'))
 
 let controller: AbortController | undefined
 
@@ -45,6 +49,14 @@ watch(
   { immediate: true },
 )
 onBeforeUnmount(() => controller?.abort())
+
+// El asistente sabe qué ficha estás viendo ("¿sirve para mi equipo?")
+watch(
+  () => (state.value === 'ready' ? product.value?.sku : undefined),
+  (value) => (assistant.contextSku = value ?? null),
+  { immediate: true },
+)
+onBeforeUnmount(() => (assistant.contextSku = null))
 
 const related = computed(() =>
   product.value
@@ -138,7 +150,12 @@ function ask() {
               :class="{ 'opacity-60 grayscale': product.stockStatus === 'agotado' }"
             />
           </div>
-          <div class="mt-3 flex gap-3" role="group" aria-label="Vista de la pieza">
+          <div
+            v-if="hasDrawing(product.sku)"
+            class="mt-3 flex gap-3"
+            role="group"
+            aria-label="Vista de la pieza"
+          >
             <button
               v-for="v in ['foto', 'plano'] as const"
               :key="v"
@@ -189,15 +206,26 @@ function ask() {
           </div>
 
           <div class="mt-10 flex flex-wrap gap-3">
-            <button type="button" class="btn btn-primary" @click="ask">
+            <button
+              type="button"
+              class="btn btn-primary"
+              :disabled="product.stockStatus === 'agotado' || inQuote >= product.stock"
+              @click="quote.add(product)"
+            >
+              <template v-if="product.stockStatus === 'agotado'">Sin existencias</template>
+              <template v-else-if="inQuote">Añadida ✓ · {{ inQuote }} en cotización</template>
+              <template v-else>Agregar a cotización</template>
+            </button>
+            <button v-if="inQuote" type="button" class="btn btn-dark" @click="quote.open = true">
+              Ver cotización
+            </button>
+            <button
+              type="button"
+              class="btn btn-line border-acero-300 text-tinta hover:border-tinta"
+              @click="ask"
+            >
               Consultar compatibilidad
             </button>
-            <RouterLink
-              :to="{ name: 'admin-inventory' }"
-              class="btn btn-line border-acero-300 text-tinta hover:border-tinta"
-            >
-              Ver en el inventario
-            </RouterLink>
           </div>
         </div>
       </article>

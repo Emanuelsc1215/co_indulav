@@ -1,23 +1,92 @@
 <script setup lang="ts">
 import { storeToRefs } from 'pinia'
-import { nextTick, ref, useTemplateRef, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, reactive, ref, useTemplateRef, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 
 import LogoMonogram from '@/components/brand/LogoMonogram.vue'
-import { useAssistantStore } from '@/stores/assistant.store'
+import StockBadge from '@/features/catalog/components/StockBadge.vue'
+import { formatPrice } from '@/lib/format'
+import { partImage } from '@/lib/part-image'
+import { useAssistantStore, type DisplayMessage } from '@/stores/assistant.store'
+import { useCatalogStore } from '@/stores/catalog.store'
+import { useQuoteStore } from '@/stores/quote.store'
 
 const assistant = useAssistantStore()
-const { open, messages, pending, error } = storeToRefs(assistant)
+const catalog = useCatalogStore()
+const quote = useQuoteStore()
+const { open, messages, pending, error, contextSku } = storeToRefs(assistant)
 
 const draft = ref('')
 const list = useTemplateRef<HTMLElement>('list')
 const input = useTemplateRef<HTMLInputElement>('input')
 
-const suggestions = [
+const generalSuggestions = [
   'Mi secadora a gas gira pero no calienta, ¿qué repuesto necesito?',
   '¿Tienen empaque de puerta para una lavadora de 18 kg?',
   '¿Qué referencias están agotadas?',
 ]
+// Con una ficha abierta, las sugerencias hablan de esa pieza
+const suggestions = computed(() => {
+  const product = contextSku.value ? catalog.bySku.get(contextSku.value) : undefined
+  return product
+    ? [
+        `¿${product.name} sirve para una lavadora de 24 kg?`,
+        '¿Cada cuánto debo cambiarla y qué debo revisar antes?',
+        '¿Qué otras piezas suelen cambiarse junto con esta?',
+      ]
+    : generalSuggestions
+})
+
+// Efecto de escritura: la respuesta aparece poco a poco (se omite con movimiento reducido)
+const typed = reactive<Record<number, number>>({})
+let timer: ReturnType<typeof setInterval> | undefined
+
+function shown(message: DisplayMessage, index: number) {
+  return message.animate ? message.content.slice(0, typed[index] ?? 0) : message.content
+}
+
+function startTyping(index: number) {
+  const message = messages.value[index]
+  if (!message?.animate) return
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    message.animate = false
+    return
+  }
+  clearInterval(timer)
+  typed[index] = 0
+  const total = message.content.length
+  timer = setInterval(() => {
+    typed[index] = Math.min(total, (typed[index] ?? 0) + 3)
+    list.value?.scrollTo({ top: list.value.scrollHeight })
+    if (typed[index] >= total) {
+      clearInterval(timer)
+      message.animate = false
+      delete typed[index]
+    }
+  }, 16)
+}
+
+watch(
+  () => messages.value.length,
+  (length) => {
+    if (length === 0) clearInterval(timer)
+    const last = messages.value[length - 1]
+    if (last?.role === 'assistant' && last.animate) {
+      void catalog.loadAll().catch(() => undefined)
+      startTyping(length - 1)
+    }
+  },
+)
+onBeforeUnmount(() => clearInterval(timer))
+
+/** Piezas que el asistente mencionó, como tarjetas con acción directa. */
+function cards(message: DisplayMessage) {
+  if (message.role !== 'assistant' || message.animate) return []
+  return (message.skus ?? [])
+    .map((sku) => catalog.bySku.get(sku))
+    .filter((p) => p !== undefined)
+    .slice(0, 3)
+}
 
 const SKU = /(IL-[A-Z]{3}-\d{3})/g
 
@@ -113,7 +182,11 @@ function onKeydown(event: KeyboardEvent) {
         >
           <div v-if="messages.length === 0" class="space-y-2.5">
             <p class="pb-1 text-sm text-tinta-suave">
-              Pregunta por una falla, una referencia, el precio o si una pieza le sirve a tu equipo.
+              {{
+                contextSku
+                  ? `Estás viendo ${contextSku}. Pregúntame lo que necesites sobre esta pieza.`
+                  : 'Pregunta por una falla, una referencia, el precio o si una pieza le sirve a tu equipo.'
+              }}
             </p>
             <button
               v-for="suggestion in suggestions"
@@ -126,27 +199,77 @@ function onKeydown(event: KeyboardEvent) {
             </button>
           </div>
 
-          <p
-            v-for="(message, index) in messages"
-            :key="index"
-            class="msg max-w-[88%] rounded-lg px-3.5 py-2.5 text-[0.92rem] leading-relaxed whitespace-pre-line"
-            :class="
-              message.role === 'user'
-                ? 'ml-auto rounded-br-sm bg-tinta text-acero-50'
-                : 'rounded-bl-sm border border-acero-200 bg-acero-50'
-            "
-          >
-            <template v-for="(part, i) in segments(message.content)" :key="i">
-              <RouterLink
-                v-if="part.sku"
-                :to="{ name: 'product', params: { sku: part.text } }"
-                class="data rounded-sm bg-senal px-1.5 py-0.5 text-[0.8rem] font-semibold text-tinta no-underline transition-colors hover:bg-senal-600"
-                @click="open = false"
-                >{{ part.text }}</RouterLink
+          <template v-for="(message, index) in messages" :key="index">
+            <p
+              class="msg max-w-[88%] rounded-lg px-3.5 py-2.5 text-[0.92rem] leading-relaxed whitespace-pre-line"
+              :class="
+                message.role === 'user'
+                  ? 'ml-auto rounded-br-sm bg-tinta text-acero-50'
+                  : 'rounded-bl-sm border border-acero-200 bg-acero-50'
+              "
+            >
+              <template v-for="(part, i) in segments(shown(message, index))" :key="i">
+                <RouterLink
+                  v-if="part.sku"
+                  :to="{ name: 'product', params: { sku: part.text } }"
+                  class="data rounded-sm bg-senal px-1.5 py-0.5 text-[0.8rem] font-semibold text-tinta no-underline transition-colors hover:bg-senal-600"
+                  @click="open = false"
+                  >{{ part.text }}</RouterLink
+                >
+                <template v-else>{{ part.text }}</template>
+              </template>
+              <span v-if="message.animate" class="caret" aria-hidden="true" />
+            </p>
+
+            <ul v-if="cards(message).length" class="msg max-w-[94%] space-y-2">
+              <li
+                v-for="p in cards(message)"
+                :key="p.sku"
+                class="flex items-center gap-3 rounded-md border border-acero-300 bg-acero-50 p-2 pr-3"
               >
-              <template v-else>{{ part.text }}</template>
-            </template>
-          </p>
+                <RouterLink
+                  :to="{ name: 'product', params: { sku: p.sku } }"
+                  class="flex min-w-0 flex-1 items-center gap-3"
+                  @click="open = false"
+                >
+                  <img
+                    :src="partImage(p.sku)"
+                    :alt="p.name"
+                    width="112"
+                    height="84"
+                    class="h-[42px] w-14 shrink-0 rounded-sm border border-acero-200 bg-acero-100 object-cover"
+                  />
+                  <span class="min-w-0">
+                    <span class="block truncate text-[0.82rem] font-semibold">{{ p.name }}</span>
+                    <span class="mt-0.5 flex items-center gap-2">
+                      <span class="data text-xs">{{ formatPrice(p.price) }}</span>
+                      <StockBadge :status="p.stockStatus" :stock="p.stock" />
+                    </span>
+                  </span>
+                </RouterLink>
+                <button
+                  type="button"
+                  class="grid size-8 shrink-0 cursor-pointer place-items-center rounded-sm bg-senal text-tinta transition-[background-color,transform] duration-150 hover:bg-senal-600 active:scale-90 disabled:cursor-not-allowed disabled:opacity-40"
+                  :disabled="p.stockStatus === 'agotado' || quote.qtyOf(p.sku) >= p.stock"
+                  :aria-label="`Agregar ${p.name} a la cotización`"
+                  @click="quote.add(p)"
+                >
+                  <svg
+                    viewBox="0 0 24 24"
+                    class="size-4"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2.4"
+                    stroke-linecap="round"
+                    aria-hidden="true"
+                  >
+                    <path v-if="quote.qtyOf(p.sku)" d="m5 12 5 5 9-10" stroke-linejoin="round" />
+                    <path v-else d="M12 5v14M5 12h14" />
+                  </svg>
+                </button>
+              </li>
+            </ul>
+          </template>
 
           <p
             v-if="pending"
@@ -236,5 +359,14 @@ function onKeydown(event: KeyboardEvent) {
 }
 .dotload {
   animation: blink 1s ease-in-out infinite;
+}
+.caret {
+  display: inline-block;
+  width: 2px;
+  height: 1em;
+  margin-left: 2px;
+  vertical-align: -0.15em;
+  background: currentColor;
+  animation: blink 0.8s steps(2, jump-none) infinite;
 }
 </style>

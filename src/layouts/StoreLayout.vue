@@ -1,13 +1,31 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, onBeforeUnmount, onMounted } from 'vue'
 import { RouterLink, RouterView, useRoute } from 'vue-router'
 
 import BrandWordmark from '@/components/brand/BrandWordmark.vue'
 import AssistantPanel from '@/features/assistant/components/AssistantPanel.vue'
+import QuotePanel from '@/features/quote/components/QuotePanel.vue'
+import { useCatalogStore } from '@/stores/catalog.store'
+import { useQuoteStore } from '@/stores/quote.store'
 
 import StoreFooter from './StoreFooter.vue'
 
 const route = useRoute()
+const quote = useQuoteStore()
+const catalog = useCatalogStore()
+
+// Existencias en vivo: al volver a la pestaña y cada 45 s mientras esté visible
+let poll: ReturnType<typeof setInterval> | undefined
+const refreshIfVisible = () => document.visibilityState === 'visible' && void catalog.refresh()
+onMounted(() => {
+  quote.hydrate()
+  document.addEventListener('visibilitychange', refreshIfVisible)
+  poll = setInterval(refreshIfVisible, 45_000)
+})
+onBeforeUnmount(() => {
+  document.removeEventListener('visibilitychange', refreshIfVisible)
+  clearInterval(poll)
+})
 // La portada es un plano verde: su cabecera se funde con él
 const dark = computed(() => route.meta.dark === true)
 
@@ -27,6 +45,7 @@ const links = [
     </a>
 
     <header
+      class="print:hidden"
       :class="
         dark
           ? 'on-plano bg-plano text-acero-50'
@@ -48,6 +67,34 @@ const links = [
           >
             {{ link.label }}
           </RouterLink>
+          <button
+            type="button"
+            class="relative ml-1 grid size-10 cursor-pointer place-items-center rounded-sm opacity-90 transition-[opacity,transform] duration-150 hover:opacity-100 active:scale-90"
+            :aria-label="`Abrir la cotización, ${quote.count} ${quote.count === 1 ? 'pieza' : 'piezas'}`"
+            @click="quote.open = true"
+          >
+            <svg
+              viewBox="0 0 24 24"
+              class="size-[22px]"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M6 3h9l4 4v14H6z" />
+              <path d="M15 3v4h4M9 12h7M9 16h7" />
+            </svg>
+            <Transition name="bump" mode="out-in">
+              <span
+                v-if="quote.count > 0"
+                :key="quote.count"
+                class="data absolute -top-0.5 -right-0.5 grid min-w-[18px] place-items-center rounded-full bg-senal px-1 text-[0.68rem] leading-[18px] font-bold text-tinta"
+                >{{ quote.count }}</span
+              >
+            </Transition>
+          </button>
           <RouterLink :to="{ name: 'admin-inventory' }" class="btn btn-line ml-1 h-10 px-4 text-sm">
             <span class="max-sm:hidden">Panel de gestión</span
             ><span class="sm:hidden">Gestión</span>
@@ -60,7 +107,26 @@ const links = [
       <RouterView />
     </main>
 
-    <StoreFooter />
-    <AssistantPanel />
+    <StoreFooter class="print:hidden" />
+    <AssistantPanel class="print:hidden" />
+    <QuotePanel />
   </div>
 </template>
+
+<style scoped>
+.bump-enter-active {
+  transition:
+    transform 220ms var(--ease-out),
+    opacity 160ms var(--ease-out);
+}
+.bump-enter-from {
+  opacity: 0;
+  transform: scale(0.4);
+}
+.bump-leave-active {
+  transition: opacity 80ms linear;
+}
+.bump-leave-to {
+  opacity: 0;
+}
+</style>

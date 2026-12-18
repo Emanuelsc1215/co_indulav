@@ -11,6 +11,8 @@ const HISTORY_LIMIT = 12
 export interface DisplayMessage extends ChatMessage {
   /** Referencias que el asistente consultó, para enlazarlas en la interfaz. */
   skus?: string[]
+  /** Respuesta recién llegada: la interfaz la escribe poco a poco. */
+  animate?: boolean
 }
 
 /**
@@ -22,6 +24,8 @@ export const useAssistantStore = defineStore('assistant', () => {
   const messages = ref<DisplayMessage[]>([])
   const pending = ref(false)
   const error = ref<string | null>(null)
+  /** Referencia de la ficha abierta (la fija ProductView). */
+  const contextSku = ref<string | null>(null)
 
   async function send(text: string) {
     const content = text.trim()
@@ -35,8 +39,16 @@ export const useAssistantStore = defineStore('assistant', () => {
       const history = messages.value
         .slice(-HISTORY_LIMIT)
         .map(({ role, content }) => ({ role, content }))
-      const { reply, referencedSkus } = await assistantApi.chat(history)
-      messages.value.push({ role: 'assistant', content: reply, skus: referencedSkus })
+      const { reply, referencedSkus } = await assistantApi.chat(
+        history,
+        contextSku.value ?? undefined,
+      )
+      messages.value.push({
+        role: 'assistant',
+        content: reply,
+        skus: referencedSkus,
+        animate: true,
+      })
     } catch (e) {
       error.value = e instanceof ApiError ? e.message : 'No se pudo contactar al asistente'
       // Quitamos la pregunta fallida para que el usuario pueda reintentarla
@@ -62,5 +74,5 @@ export const useAssistantStore = defineStore('assistant', () => {
     error.value = null
   }
 
-  return { open, messages, pending, error, send, openWith, toggle, clear }
+  return { open, messages, pending, error, contextSku, send, openWith, toggle, clear }
 })

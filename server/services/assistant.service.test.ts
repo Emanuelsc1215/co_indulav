@@ -94,4 +94,33 @@ describe('AssistantService', () => {
     const secondCall = vi.mocked(model.generate).mock.calls[1]![0]
     expect(JSON.stringify(secondCall.contents.at(-1))).toContain('No existe IL-XXX-000')
   })
+
+  it('añade al prompt la ficha que el usuario está viendo', async () => {
+    const model = fakeModel([{ text: 'Sí, le sirve.', toolCalls: [], modelTurn: undefined }])
+    const catalog = fakeCatalog()
+    const logs = { save: vi.fn(() => Promise.resolve()) }
+    const service = createAssistantService({ model, catalog, logs })
+
+    await service.chat(userAsks('¿Sirve para mi equipo?'), { sku: 'IL-PTA-001' })
+
+    expect(catalog.getProductBySku).toHaveBeenCalledWith('IL-PTA-001')
+    const { systemInstruction } = vi.mocked(model.generate).mock.calls[0]![0]
+    expect(systemInstruction).toContain('Contexto de la pantalla')
+    expect(systemInstruction).toContain('IL-PTA-001')
+  })
+
+  it('ignora el contexto si la referencia ya no existe', async () => {
+    const model = fakeModel([{ text: 'Hola.', toolCalls: [], modelTurn: undefined }])
+    const catalog = fakeCatalog()
+    vi.mocked(catalog.getProductBySku).mockRejectedValueOnce(new NotFoundError('no existe'))
+    const service = createAssistantService({
+      model,
+      catalog,
+      logs: { save: vi.fn(() => Promise.resolve()) },
+    })
+
+    await expect(service.chat(userAsks('Hola'), { sku: 'IL-XXX-999' })).resolves.toBeDefined()
+    const { systemInstruction } = vi.mocked(model.generate).mock.calls[0]![0]
+    expect(systemInstruction).not.toContain('Contexto de la pantalla')
+  })
 })

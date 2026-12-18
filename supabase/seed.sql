@@ -1,5 +1,5 @@
 -- =============================================================================
--- InduLav · Datos de ejemplo: 15 repuestos para lavandería industrial (COP)
+-- InduLav · Datos de ejemplo: 24 repuestos para lavandería industrial (COP)
 -- Compatibilidad expresada por tipo y capacidad de equipo.
 -- Idempotente: se puede ejecutar varias veces sin duplicar datos.
 -- =============================================================================
@@ -69,7 +69,38 @@ from (values
   -- Agua y drenaje
   ('IL-AGU-001', 'Válvula de desagüe de 3"',
    'Válvula normalmente abierta de 24 V para vaciado rápido del tambor.', 'Bürkert', 'agua-drenaje',
-   650000, 4, 2, array['Lavadoras frontales 18–52 kg'])
+   650000, 4, 2, array['Lavadoras frontales 18–52 kg']),
+
+  -- Ampliación del catálogo
+  ('IL-MOT-004', 'Motor eléctrico trifásico 1,5 kW',
+   'Motor de inducción 220/380 V, 1.450 rpm, IP55 y eficiencia IE2. Se entrega con chaveta y caja de bornes sellada.', 'WEG', 'motor-transmision',
+   1850000, 4, 2, array['Lavadoras frontales 24–32 kg']),
+  ('IL-MOT-005', 'Amortiguador de suspensión del tambor',
+   'Amortiguador con resorte helicoidal y casquillos de goma. Reduce la vibración en el centrifugado. Se cambian en juego de 2 o 4.', 'Suspa', 'motor-transmision',
+   285000, 9, 4, array['Lavadoras frontales 18–32 kg']),
+  ('IL-PTA-004', 'Manija de puerta en acero inoxidable',
+   'Manija tubular AISI 304 con bases satinadas y tornillería. Reemplaza manijas flojas o rotas sin cambiar la puerta.', 'InduLav Select', 'puerta-sellos',
+   175000, 12, 4, array['Lavadoras frontales 18–52 kg', 'Secadoras 24–52 kg']),
+  ('IL-CTL-005', 'Contactor trifásico 25 A, bobina 24 V',
+   'Contactor 3P+1NA para motor de tambor o resistencias. Bobina de 24 V y terminales con tornillo.', 'Schneider', 'control',
+   190000, 7, 3, array['Lavadoras frontales 18–52 kg', 'Secadoras eléctricas 24–52 kg']),
+  ('IL-CTL-006', 'Pulsador de paro de emergencia',
+   'Hongo rojo de 40 mm con enclavamiento y placa amarilla rotulada. Contacto normalmente cerrado.', 'Schneider', 'control',
+   98000, 15, 5, array['Lavadoras frontales 18–52 kg', 'Secadoras 24–52 kg']),
+
+  ('IL-SEC-005', 'Rodillo de soporte del tambor',
+   'Rueda de uretano con eje y soporte de acero. Si hay ruido o vibración en el giro del tambor, cámbialos en pareja.', 'InduLav Select', 'secado',
+   135000, 10, 4, array['Secadoras 24–52 kg']),
+
+  ('IL-AGU-002', 'Bomba de drenaje 90 W',
+   'Bomba centrífuga de 220 V para evacuar el agua del tambor. Voluta de polipropileno y motor sellado.', 'Askoll', 'agua-drenaje',
+   380000, 2, 3, array['Lavadoras frontales 18–32 kg']),
+  ('IL-AGU-003', 'Manguera de entrada reforzada 3/4"',
+   'Manguera trenzada de 1,5 m para agua fría o caliente hasta 90 °C, con tuercas de latón y empaques.', 'InduLav Select', 'agua-drenaje',
+   68000, 22, 8, array['Lavadoras frontales 18–52 kg']),
+  ('IL-AGU-004', 'Filtro de malla de entrada de agua',
+   'Filtro cilíndrico de acero con racor de latón y empaque. Retiene sedimentos antes de la electroválvula.', 'InduLav Select', 'agua-drenaje',
+   42000, 30, 10, array['Lavadoras frontales 18–52 kg'])
 ) as p(sku, name, description, brand, category_slug, price, stock, min_stock, compatibility)
 join public.categories c on c.slug = p.category_slug
 on conflict (sku) do nothing;

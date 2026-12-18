@@ -33,6 +33,15 @@ const ALL = [
   'IL-SEC-003',
   'IL-SEC-004',
   'IL-AGU-001',
+  'IL-MOT-004',
+  'IL-MOT-005',
+  'IL-PTA-004',
+  'IL-CTL-005',
+  'IL-CTL-006',
+  'IL-SEC-005',
+  'IL-AGU-002',
+  'IL-AGU-003',
+  'IL-AGU-004',
 ]
 const skus = process.argv.slice(2).length ? process.argv.slice(2) : ALL
 

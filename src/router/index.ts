@@ -22,10 +22,22 @@ export const router = createRouter({
           meta: { title: 'Repuesto' },
         },
         {
+          path: 'cotizacion',
+          name: 'quote',
+          component: () => import('@/features/quote/QuoteView.vue'),
+          meta: { title: 'Cotización' },
+        },
+        {
           path: 'marca',
           name: 'brand',
           component: () => import('@/features/brand/BrandView.vue'),
           meta: { title: 'Identidad de marca' },
+        },
+        {
+          path: ':pathMatch(.*)*',
+          name: 'not-found',
+          component: () => import('@/features/NotFoundView.vue'),
+          meta: { title: 'Página no encontrada' },
         },
       ],
     },
@@ -49,7 +61,6 @@ export const router = createRouter({
         },
       ],
     },
-    { path: '/:pathMatch(.*)*', redirect: { name: 'home' } },
   ],
   scrollBehavior(to, from, saved) {
     if (saved) return saved
